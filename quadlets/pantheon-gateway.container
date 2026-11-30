@@ -28,6 +28,7 @@ Environment=Ouranos__Plutus__DataLoaders__Osrs__Wiki__UserAgent=${OSRS_WIKI_USER
 Environment=Ouranos__Plutus__DataLoaders__Stocks__ApiKey=${ALPACA_API_KEY}
 Environment=Ouranos__Plutus__DataLoaders__Stocks__ApiSecret=${ALPACA_API_SECRET}
 Environment=Ouranos__Hermes__ConversationNameModel=qwen2.5-coder-3b-instruct
+Environment=Ouranos__Hermes__ImageGeneration__Animation__Model=Wan/wan22_ti2v_5B_fp16
 
 [Service]
 EnvironmentFile=@REPO@/.env
