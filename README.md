@@ -60,8 +60,12 @@ means the whole stack.
 ## Updates
 
 - **Pantheon images** (`ghcr.io/davwales/ouranos-pantheon/*:latest`) carry
-  `AutoUpdate=registry`. `podman-auto-update.timer` checks every 5 minutes and
-  rolls back if the new container fails to start.
+  `AutoUpdate=registry`. `podman-auto-update.timer` checks every 5 minutes.
+  The gateway only counts as started once it answers `/health` (`Notify=healthy`),
+  so a version that crashes or hangs on startup is rolled back. Podman doesn't
+  remember the bad image: it tries it again, with a short outage, every 5 minutes
+  until a fixed `latest` is pushed. `journalctl -u podman-auto-update` shows
+  `rolled back`.
 - **Everything else** is pinned to an exact version. Renovate (`renovate.json`)
   opens a PR when a new version is released. Major upgrades of TimescaleDB,
   RabbitMQ and Valkey wait for approval on the dependency dashboard, because
