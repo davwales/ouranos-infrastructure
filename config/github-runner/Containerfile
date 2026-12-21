@@ -1,5 +1,5 @@
 # GitHub's own runner image, plus the tools jobs expect from ubuntu-latest that
-# it leaves out. Jobs can't use sudo (see the unit), so add packages here.
+# it leaves out. Jobs can't use sudo (see below), so add packages here.
 FROM ghcr.io/actions/actions-runner:2.339.1
 
 USER root
@@ -7,6 +7,10 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends gh git-lfs zstd \
   && rm -rf /var/lib/apt/lists/* \
   && git lfs install --system
+
+# No setuid or setgid programs, so nothing a job runs can become root. Last of
+# the root steps, to cover the packages above.
+RUN find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 USER runner
 
 # The base image streams the runner's diagnostic log to stdout: tens of

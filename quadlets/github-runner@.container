@@ -11,8 +11,11 @@ ContainerName=github-runner-%i
 # Written by ExecStartPre: this runner's single-use registration, and nothing
 # from .env.
 EnvironmentFile=%t/ouranos-github-runner/%i/jit.env
-# Jobs run as the image's runner user and cannot become root, so sudo fails.
-NoNewPrivileges=true
+# Jobs run as the image's runner user and cannot become root: they have no
+# capabilities, and the image has no setuid programs. NoNewPrivileges would
+# leave the container under crun's AppArmor label as well as its own, and
+# Podman's profile then denies it signals to its own processes, which crashes
+# .NET.
 DropCapability=all
 
 [Service]
