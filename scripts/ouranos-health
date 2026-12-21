@@ -16,7 +16,7 @@ report() {  # level name detail
     FAIL) failed=1 ;;
     ok) $quiet && return ;;
   esac
-  printf '%-5s %-22s %s\n' "$1" "$2" "$3"
+  printf '%-5s %-30s %s\n' "$1" "$2" "$3"
 }
 
 # Retries ride out services that flap briefly (e.g. Mimir's /ready).
@@ -45,16 +45,27 @@ else report FAIL ouranos.target "$(systemctl is-active ouranos.target)"; fi
 for s in $(services); do
   state=$(systemctl is-active "$s.service")
   restarts=$(systemctl show -p NRestarts --value "$s.service")
-  if [ "$state" != active ]; then report FAIL "$s" "$state"
-  elif [ "${restarts:-0}" -gt 0 ]; then report WARN "$s" "active, but restarted $restarts time(s)"
-  else report ok "$s" active; fi
+  case $s in
+    github-runner@*)
+      # A runner restarts after every job, and is activating in between.
+      result=$(systemctl show -p Result --value "$s.service")
+      if [ "$state" = active ] || { [ "$state" = activating ] && [ "$result" = success ]; }; then
+        report ok "$s" "$state"
+      else report FAIL "$s" "$state ($result); see ouranos-logs $s"; fi
+      ;;
+    *)
+      if [ "$state" != active ]; then report FAIL "$s" "$state"
+      elif [ "${restarts:-0}" -gt 0 ]; then report WARN "$s" "active, but restarted $restarts time(s)"
+      else report ok "$s" active; fi
+      ;;
+  esac
 done
 if systemctl is-active --quiet podman-auto-update.timer; then report ok auto-update "timer active"
 else report WARN auto-update "podman-auto-update.timer is not active; pantheon images won't update"; fi
 
 $quiet || echo "== container health checks"
 for s in $(services); do
-  [ "$s" = db-init ] && continue  # one-shot, exits once done
+  case $s in db-init|github-runner@*) continue ;; esac  # exit once done
   health=$(podman inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$s" 2>/dev/null) || { report FAIL "$s" "no container"; continue; }
   case $health in
     healthy) report ok "$s" healthy ;;

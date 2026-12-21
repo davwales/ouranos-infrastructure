@@ -1,0 +1,9 @@
+[Unit]
+Description=Ouranos GitHub Actions runner image
+
+# A oneshot without RemainAfterExit, so it runs again before every runner
+# start: a cached build takes a second, and picks up a changed Containerfile.
+[Build]
+ImageTag=localhost/ouranos-github-runner
+File=@REPO@/config/github-runner/Containerfile
+SetWorkingDirectory=@REPO@/config/github-runner

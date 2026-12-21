@@ -1,0 +1,19 @@
+# GitHub's own runner image, plus the tools jobs expect from ubuntu-latest that
+# it leaves out. Jobs can't use sudo (see the unit), so add packages here.
+FROM ghcr.io/actions/actions-runner:2.339.1
+
+USER root
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends gh git-lfs zstd \
+  && rm -rf /var/lib/apt/lists/* \
+  && git lfs install --system
+USER runner
+
+# The base image streams the runner's diagnostic log to stdout: tens of
+# thousands of journal lines a job. Without it the journal gets the runner's
+# own messages (jobs started and finished, errors).
+ENV ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=false
+
+# Runs one job: the JIT config in ACTIONS_RUNNER_INPUT_JITCONFIG registers it
+# as an ephemeral runner, and it exits once the job is done.
+CMD ["/home/runner/run.sh"]

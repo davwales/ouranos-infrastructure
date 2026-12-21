@@ -1,0 +1,33 @@
+# One self-hosted GitHub Actions runner for the repository named by the
+# instance (github-runner@<repo>). ouranos-install creates an instance for
+# every repository in GITHUB_RUNNER_REPOS. See docs/github-runner.md.
+[Unit]
+PartOf=ouranos.target
+Description=Ouranos GitHub Actions runner for %i
+
+[Container]
+Image=github-runner.build
+ContainerName=github-runner-%i
+# Written by ExecStartPre: this runner's single-use registration, and nothing
+# from .env.
+EnvironmentFile=%t/ouranos-github-runner/%i/jit.env
+# Jobs run as the image's runner user and cannot become root, so sudo fails.
+NoNewPrivileges=true
+DropCapability=all
+
+[Service]
+EnvironmentFile=@REPO@/.env
+RuntimeDirectory=ouranos-github-runner/%i
+RuntimeDirectoryMode=0700
+ExecStartPre=/usr/bin/python3 -I @REPO@/config/github-runner/register %i %t/ouranos-github-runner/%i/jit.env
+# The runner exits after one job; the restart registers a new one in a fresh
+# container.
+Restart=always
+RestartSec=10
+# CI gets the CPU and disk the rest of the stack leaves idle.
+CPUWeight=20
+IOWeight=20
+MemoryMax=8G
+
+[Install]
+WantedBy=ouranos.target

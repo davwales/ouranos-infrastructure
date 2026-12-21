@@ -13,3 +13,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck -x scripts/common.sh scripts/ouranos-*
       - run: scripts/ouranos-validate
+      - run: python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' config/github-runner/register

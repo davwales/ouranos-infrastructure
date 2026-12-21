@@ -56,6 +56,16 @@ means the whole stack.
 - State lives in named Podman volumes, one `*_data.volume` per service
   (`podman volume ls`).
 - `systemd/`: `ouranos.target` and the 5-minute `podman-auto-update` timer.
+- `config/github-runner/`: the image and registration script of the
+  self-hosted GitHub Actions runners.
+
+## GitHub Actions runners
+
+Private repositories run their GitHub Actions jobs here, one fresh container
+per job, so they don't use up the account's GitHub-hosted minutes. Public
+repositories never do. The repositories are listed in `.env`, not in this
+repository. Setup, limits and troubleshooting are in
+[docs/github-runner.md](docs/github-runner.md).
 
 ## Updates
 
