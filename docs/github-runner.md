@@ -30,8 +30,8 @@ The image is GitHub's [`actions-runner`](https://github.com/actions/runner/pkgs/
 Unlike `ubuntu-latest`:
 
 - **No `sudo`.** Jobs run as the image's `runner` user and can't become root
-  (`NoNewPrivileges`), so a job that installs packages fails. Add the package
-  to the Containerfile instead.
+  (the image has no setuid programs), so a job that installs packages fails.
+  Add the package to the Containerfile instead.
 - **No Docker.** Container actions, `container:` and `services:` don't work.
 - **One job at a time per repository.** Other jobs wait in the queue.
 - **Low priority.** A runner gets the CPU and disk the rest of the stack leaves
