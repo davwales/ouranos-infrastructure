@@ -13,9 +13,9 @@ as_root "$@"
 echo "==> Podman"
 if ! command -v podman >/dev/null; then
   if command -v apt-get >/dev/null; then
-    apt-get update -q && apt-get install -yq podman netavark aardvark-dns curl
+    apt-get update -q && apt-get install -yq podman netavark aardvark-dns curl python3
   elif command -v dnf >/dev/null; then
-    dnf install -yq podman netavark aardvark-dns curl
+    dnf install -yq podman netavark aardvark-dns curl python3
   else
     die "install podman (5.0 or later) and re-run"
   fi

@@ -43,19 +43,54 @@ check_env() {
   [ -f "$file" ] || die "$file not found; copy sample.env to .env and fill it in"
   # shellcheck source=/dev/null
   missing=$(set -a; . "$file"; set +a
-    for v in $(required_vars); do [ -n "${!v:-}" ] || echo "$v"; done)
+    for v in $(required_vars); do [ -n "${!v:-}" ] || echo "$v"; done
+    if [ -n "${GITHUB_RUNNER_REPOS:-}" ]; then
+      for v in GITHUB_RUNNER_OWNER GITHUB_RUNNER_TOKEN; do [ -n "${!v:-}" ] || echo "$v"; done
+    fi)
   [ -z "$missing" ] || die "$file is missing: ${missing//$'\n'/ }"
 }
 
-# Every image the units run.
-images() {
-  grep -h '^Image=' "$REPO"/quadlets/*.container | cut -d= -f2 | sort -u
+# Repositories that get a self-hosted runner: GITHUB_RUNNER_REPOS in .env.
+# Kept out of this public repo, since they are private.
+runner_repos() {
+  # shellcheck source=/dev/null
+  (set -a; . "$REPO/.env"; echo "${GITHUB_RUNNER_REPOS:-}")
 }
 
-# Service names, one per .container file (postgres, pantheon-gateway, ...).
+# Add a github-runner@<repo> instance for each repository to the units rendered
+# into $1.
+add_runners() {
+  local out=$1 repo; shift
+  for repo in "$@"; do
+    [[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || die "GITHUB_RUNNER_REPOS: '$repo' is not a repository name"
+    ln -s github-runner@.container "$out/github-runner@$repo.container"
+  done
+}
+
+# Every image the units pull. Images made by a .build unit are left out.
+images() {
+  grep -h '^Image=' "$REPO"/quadlets/*.container | cut -d= -f2 | grep -v '\.build$' | sort -u
+}
+
+# Service names, one per .container file (postgres, pantheon-gateway, ...), and
+# for a template one per installed instance (github-runner@my-repo).
 services() {
+  local f s
+  for f in "$REPO"/quadlets/*.container; do
+    s=$(basename "$f" .container)
+    case $s in
+      *@) instances "$s" ;;
+      *) echo "$s" ;;
+    esac
+  done
+}
+
+# Installed instances of template $1 (github-runner@).
+instances() {
   local f
-  for f in "$REPO"/quadlets/*.container; do basename "$f" .container; done
+  for f in "$QUADLET_DEST/$1"?*.container; do
+    if [ -e "$f" ]; then basename "$f" .container; fi
+  done
 }
 
 # Map service names to unit names, rejecting unknown ones. No arguments means

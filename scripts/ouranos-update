@@ -23,8 +23,18 @@ after=$(git_ rev-parse HEAD)
 [ "$before" != "$after" ] || { echo "Already up to date."; exit 0; }
 changed=$(git_ diff --name-only "$before" "$after" -- quadlets/ \
   | sed -n 's#^quadlets/\(.*\)\.container$#\1#p' \
-  | while read -r s; do if services | grep -x "$s" >/dev/null; then echo "$s"; fi; done)
-other=$(git_ diff --name-only "$before" "$after" -- config/ systemd/ quadlets/ | grep -v '\.container$' || true)
+  | while read -r s; do
+      case $s in
+        *@) instances "$s" ;;
+        *) if services | grep -x "$s" >/dev/null; then echo "$s"; fi ;;
+      esac
+    done)
+# Runners rebuild their image and register again before every job.
+runner_image=(config/github-runner/ quadlets/github-runner.build)
+other=$(git_ diff --name-only "$before" "$after" -- config/ systemd/ quadlets/ \
+  | grep -v -e '\.container$' -e '^config/github-runner/' -e '^quadlets/github-runner\.build$' || true)
+git_ diff --quiet "$before" "$after" -- "${runner_image[@]}" \
+  || echo "The runner image changed; each runner rebuilds it before its next job."
 
 if [ -z "$changed$other" ]; then
   echo "No unit or config changes; nothing to restart."

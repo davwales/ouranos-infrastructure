@@ -12,10 +12,10 @@ row() {
   sub=$(systemctl show -p SubState --value "$unit")
   since=$(systemctl show -p StateChangeTimestamp --value "$unit")
   restarts=$(systemctl show -p NRestarts --value "$unit")
-  printf '%-22s %-20s %-28s %s\n' "${unit%.service}" "$state ($sub)" "${since:--}" "${restarts:--}"
+  printf '%-30s %-24s %-28s %s\n' "${unit%.service}" "$state ($sub)" "${since:--}" "${restarts:--}"
 }
 
-printf '%-22s %-20s %-28s %s\n' SERVICE STATE SINCE RESTARTS
+printf '%-30s %-24s %-28s %s\n' SERVICE STATE SINCE RESTARTS
 row ouranos.target
 for s in $(services); do row "$s.service"; done
 echo

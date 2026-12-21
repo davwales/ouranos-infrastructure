@@ -11,6 +11,8 @@ check_env "$REPO/.env"
 staged=$(mktemp -d)
 trap 'rm -rf "$staged"' EXIT
 render "$staged"
+# shellcheck disable=SC2046  # one repository per word
+add_runners "$staged" $(runner_repos)
 touch "$staged/$MARKER"
 if ! out=$(QUADLET_UNIT_DIRS=$staged "$(quadlet_bin)" -dryrun -no-kmsg-log 2>&1); then
   echo "$out" | grep -v 'Loading source unit file' | grep 'quadlet-generator' >&2

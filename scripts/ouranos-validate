@@ -12,6 +12,7 @@ engine=$(command -v docker || command -v podman) || die "needs docker or podman"
 rendered=$(mktemp -d)
 trap 'rm -rf "$rendered"' EXIT
 render "$rendered" /srv/ouranos-infrastructure
+add_runners "$rendered" example
 chmod -R a+rX "$rendered"
 
 if ! out=$("$engine" run --rm --security-opt label=disable -v "$rendered:/q:ro" -e QUADLET_UNIT_DIRS=/q \
