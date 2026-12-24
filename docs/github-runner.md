@@ -25,7 +25,9 @@ one, and its workflows would run on this host.
 ## What jobs get
 
 The image is GitHub's [`actions-runner`](https://github.com/actions/runner/pkgs/container/actions-runner)
-(Ubuntu 24.04) with `git`, `git-lfs`, `gh`, `curl`, `jq`, `unzip` and `zstd`.
+(Ubuntu 24.04) with `git`, `git-lfs`, `gh`, `curl`, `jq`, `unzip` and `zstd`,
+and what building Rust programs takes: `build-essential`, `pkg-config` and the
+headers of ALSA and udev. Rust itself is up to the job, through `rustup`.
 `setup-*` actions install their tools into the job's container as usual.
 Unlike `ubuntu-latest`:
 
