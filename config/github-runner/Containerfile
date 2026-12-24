@@ -1,10 +1,14 @@
 # GitHub's own runner image, plus the tools jobs expect from ubuntu-latest that
-# it leaves out. Jobs can't use sudo (see below), so add packages here.
+# it leaves out. Jobs can't use sudo (see below), so add packages here. The
+# second line of them is for Rust: a linker, and the headers of ALSA and udev,
+# which Bevy needs for sound and gamepads.
 FROM ghcr.io/actions/actions-runner:2.339.1
 
 USER root
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends gh git-lfs zstd \
+  && apt-get install -y --no-install-recommends \
+    gh git-lfs zstd \
+    build-essential pkg-config libasound2-dev libudev-dev \
   && rm -rf /var/lib/apt/lists/* \
   && git lfs install --system
 
