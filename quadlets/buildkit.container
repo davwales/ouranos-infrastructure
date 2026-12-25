@@ -1,0 +1,40 @@
+# Builds container images for jobs on the runners, which can't do it
+# themselves: they only send it the sources. For the repositories in
+# GITHUB_RUNNER_BUILD_REPOS. See docs/github-runner.md.
+[Unit]
+PartOf=ouranos.target
+Description=Ouranos BuildKit
+
+[Container]
+Image=docker.io/moby/buildkit:v0.35.2-rootless
+ContainerName=buildkit
+Network=buildkit.network
+# Its users are none of the host's: root in here is 2000000 there. BuildKit
+# runs as 1000, and takes the users of a build from 100000 to 165535.
+UIDMap=0:2000000:200000
+GIDMap=0:2000000:200000
+# For newuidmap, which hands those out.
+DropCapability=all
+AddCapability=SETUID SETGID
+# A build mounts file systems, which the usual profiles forbid.
+SeccompProfile=unconfined
+Unmask=ALL
+PodmanArgs=--security-opt apparmor=ouranos-buildkit
+# Only the socket. Jobs that may use it get this volume and the group.
+Volume=buildkit_socket.volume:/run/buildkit:U
+Volume=buildkit_data.volume:/home/user/.local/share/buildkit
+Volume=@REPO@/config/buildkit/buildkitd.toml:/home/user/.config/buildkit/buildkitd.toml:ro
+Exec=--addr unix:///run/buildkit/buildkitd.sock
+HealthCmd=buildctl --addr unix:///run/buildkit/buildkitd.sock debug workers
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+Restart=always
+# Like the runners: what the rest of the stack leaves idle.
+CPUWeight=20
+IOWeight=20
+MemoryMax=8G
+
+[Install]
+WantedBy=ouranos.target
