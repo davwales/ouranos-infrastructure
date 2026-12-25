@@ -57,7 +57,8 @@ means the whole stack.
   (`podman volume ls`).
 - `systemd/`: `ouranos.target` and the 5-minute `podman-auto-update` timer.
 - `config/github-runner/`: the image and registration script of the
-  self-hosted GitHub Actions runners.
+  self-hosted GitHub Actions runners. `config/buildkit/` belongs to the
+  service that builds container images for them.
 
 ## GitHub Actions runners
 

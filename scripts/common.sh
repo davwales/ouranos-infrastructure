@@ -67,6 +67,23 @@ add_runners() {
   done
 }
 
+# Those of them whose jobs may build images: GITHUB_RUNNER_BUILD_REPOS.
+build_repos() {
+  # shellcheck source=/dev/null
+  (set -a; . "$REPO/.env"; echo "${GITHUB_RUNNER_BUILD_REPOS:-}")
+}
+
+# Give the runners of these repositories, already in $1, access to BuildKit.
+allow_builds() {
+  local out=$1 repo; shift
+  for repo in "$@"; do
+    [ -e "$out/github-runner@$repo.container" ] ||
+      die "GITHUB_RUNNER_BUILD_REPOS: '$repo' is not in GITHUB_RUNNER_REPOS"
+    install -D -m 644 "$REPO/config/github-runner/buildkit.conf" \
+      "$out/github-runner@$repo.container.d/buildkit.conf"
+  done
+}
+
 # Every image the units pull. Images made by a .build unit are left out.
 images() {
   grep -h '^Image=' "$REPO"/quadlets/*.container | cut -d= -f2 | grep -v '\.build$' | sort -u

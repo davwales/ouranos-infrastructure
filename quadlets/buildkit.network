@@ -1,0 +1,4 @@
+# Builds reach the internet, but not the containers of other networks.
+[Network]
+NetworkName=ouranos-buildkit
+Options=isolate=strict

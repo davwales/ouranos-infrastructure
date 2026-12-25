@@ -1,0 +1,8 @@
+# Like no profile at all, except that Ubuntu lets it create user namespaces,
+# which it otherwise forbids to programs that don't run as root.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile ouranos-buildkit flags=(unconfined) {
+  userns,
+}

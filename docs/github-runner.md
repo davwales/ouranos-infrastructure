@@ -35,6 +35,8 @@ Unlike `ubuntu-latest`:
   (the image has no setuid programs), so a job that installs packages fails.
   Add the package to the Containerfile instead.
 - **No Docker.** Container actions, `container:` and `services:` don't work.
+  Building images does, for the repositories you allow it
+  ([below](#building-images)).
 - **One job at a time per repository.** Other jobs wait in the queue.
 - **Low priority.** A runner gets the CPU and disk the rest of the stack leaves
   idle (`CPUWeight=20`, `IOWeight=20`), and up to 8 GB of memory.
@@ -69,6 +71,39 @@ Unlike `ubuntu-latest`:
    The runner then shows as idle under the repository's *Settings → Actions →
    Runners*.
 4. Switch the repository's workflows to `runs-on: [self-hosted, ouranos]`.
+
+## Building images
+
+Jobs can't build container images themselves: that takes mounts and more than
+one user, which their containers don't allow. The `buildkit` service does it for
+them. A job sends it the sources over a socket, and can't start containers or
+reach files on the host that way.
+
+1. Add the repository to `GITHUB_RUNNER_BUILD_REPOS` in `.env`. It has to be in
+   `GITHUB_RUNNER_REPOS` too.
+2. Run `ouranos-install`, then `ouranos-start buildkit` and
+   `ouranos-restart github-runner@<repo>`. The restart ends a job that is
+   running.
+3. In a job, tell the Docker client, which the image has, where to build:
+
+   ```yaml
+   - run: |
+       docker buildx create --use --driver remote unix:///run/buildkit/buildkitd.sock
+       docker buildx build --push --tag ghcr.io/me/my-service .
+   ```
+
+What to know about it:
+
+- **All these repositories share one cache,** of up to 40 GB
+  (`config/buildkit/buildkitd.toml`). A job could tamper with what a later
+  build of another repository takes from it, so only add repositories you trust.
+- **It has its own users and network.** Root in a build is an unused user id on
+  the host. Builds reach the internet, but not the stack, not even through the
+  ports it publishes.
+- **It needs an AppArmor profile,** which `ouranos-install` loads: Ubuntu
+  doesn't let programs without root create user namespaces otherwise.
+- A build gets up to 8 GB of memory, next to the 8 GB of the job, and the CPU
+  and disk that the rest of the stack leaves idle.
 
 ## Removing a repository
 

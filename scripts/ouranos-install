@@ -13,6 +13,8 @@ trap 'rm -rf "$staged"' EXIT
 render "$staged"
 # shellcheck disable=SC2046  # one repository per word
 add_runners "$staged" $(runner_repos)
+# shellcheck disable=SC2046
+allow_builds "$staged" $(build_repos)
 touch "$staged/$MARKER"
 if ! out=$(QUADLET_UNIT_DIRS=$staged "$(quadlet_bin)" -dryrun -no-kmsg-log 2>&1); then
   echo "$out" | grep -v 'Loading source unit file' | grep 'quadlet-generator' >&2
@@ -29,6 +31,9 @@ fi
 mkdir -p "$(dirname "$QUADLET_DEST")"
 cp -r "$staged" "$QUADLET_DEST"
 chmod 755 "$QUADLET_DEST"
+
+install -D -m 644 "$REPO/config/buildkit/apparmor" /etc/apparmor.d/ouranos-buildkit
+apparmor_parser --replace /etc/apparmor.d/ouranos-buildkit
 
 install -D -m 644 "$REPO/systemd/ouranos.target" /etc/systemd/system/ouranos.target
 install -D -m 644 "$REPO/systemd/podman-auto-update.timer.d/override.conf" \

@@ -1,0 +1,4 @@
+[worker.oci]
+# What the cache may take. BuildKit removes what was used longest ago.
+gc = true
+maxUsedSpace = "40GB"
